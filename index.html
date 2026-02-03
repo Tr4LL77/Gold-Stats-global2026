@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <title>INFINITY GOLD V9 // FIXED VAULT</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&family=Space+Grotesk:wght@300;500;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/feather-icons/4.29.0/feather.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <style>
+        :root {
+            --gold-grad: linear-gradient(135deg, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+            --blue-neon: #00f2ff;
+            --silver-grad: linear-gradient(135deg, #e0e0e0, #ffffff, #a0a0a0);
+            --bg-void: #050505;
+            --glass: rgba(20, 20, 25, 0.65);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-void); font-family: 'Inter', sans-serif; color: #fff; overflow: hidden; height: 100vh; transition: background-color 1s ease; }
+        
+        /* BACKGROUNDS */
+        .layer { position: fixed; inset: 0; z-index: -3; transition: opacity 1.5s ease; opacity: 0; }
+        .void-bg { background: radial-gradient(circle at 50% -20%, #1a1505, #000000 80%); opacity: 1; }
+        .void-blue { background: radial-gradient(circle at 50% -20%, #05101a, #000000 80%); }
+        .void-silver { background: radial-gradient(circle at 50% -20%, #1a1a1a, #000000 80%); }
+        .grid-overlay { position: fixed; inset: 0; z-index: -2; background-size: 40px 40px; background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); mask-image: radial-gradient(circle at center, black 40%, transparent 100%); -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 100%); }
+        
+        .aurora { position: fixed; top: -50%; left: -50%; width: 200%; height: 200%; z-index: -2; pointer-events: none; animation: rot 20s linear infinite; transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1); opacity: 0; }
+        .a-gold { background: radial-gradient(circle at 50% 50%, rgba(191, 149, 63, 0.15), transparent 50%); opacity: 1; }
+        .a-blue { background: radial-gradient(circle at 50% 50%, rgba(0, 242, 255, 0.15), transparent 50%); }
+        .a-silver { background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.1), transparent 50%); }
+
+        body.mode-blue .void-bg, body.mode-blue .a-gold { opacity: 0; }
+        body.mode-blue .void-blue, body.mode-blue .a-blue { opacity: 1; }
+        body.mode-silver .void-bg, body.mode-silver .a-gold { opacity: 0; }
+        body.mode-silver .void-silver, body.mode-silver .a-silver { opacity: 1; }
+        
+        @keyframes rot { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* HEADER */
+        .app-header { position: fixed; top: 0; left: 0; width: 100%; z-index: 100; display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; backdrop-filter: blur(5px); }
+        .brand { font-family: 'Syncopate', sans-serif; font-weight: 700; letter-spacing: 2px; font-size: 1rem; }
+        .gold-txt { background: var(--gold-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .live-tag { font-family: 'Space Grotesk', sans-serif; font-size: 0.7rem; color: rgba(255,255,255,0.6); display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 20px; }
+        .dot { width: 6px; height: 6px; background: #00ff00; border-radius: 50%; box-shadow: 0 0 10px #00ff00; animation: pulse 1.5s infinite; }
+
+        /* LAYOUT */
+        .snap-container { height: 100vh; overflow-y: scroll; scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+        .snap-container::-webkit-scrollbar { display: none; }
+        section { height: 100vh; width: 100%; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; position: relative; }
+
+        /* CARD CORE */
+        .card { width: 100%; max-width: 420px; background: var(--glass); border-radius: 30px; position: relative; backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%); box-shadow: 0 30px 60px -15px rgba(0,0,0,0.8); opacity: 0; transform: translateY(30px) scale(0.95); transition: all 0.8s cubic-bezier(0.2, 1, 0.3, 1); overflow: hidden; }
+        .card.visible { opacity: 1; transform: translateY(0) scale(1); }
+        
+        /* SLIDER SYSTEM */
+        .card-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; width: 100%; }
+        .card-slider::-webkit-scrollbar { display: none; }
+        .slide { min-width: 100%; scroll-snap-align: center; padding: 30px 30px 0 30px; position: relative; }
+
+        /* DECORATION */
+        .border-grad { position: absolute; inset: 0; border-radius: 30px; padding: 1px; -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; z-index: 10; }
+        .c-gold .border-grad { background: var(--gold-grad); opacity: 0.5; }
+        .c-blue .border-grad { background: linear-gradient(180deg, var(--blue-neon), transparent); opacity: 0.5; }
+        .c-silver .border-grad { background: var(--silver-grad); opacity: 0.5; }
+
+        .meta { position: absolute; top: 20px; left: 30px; right: 30px; display: flex; justify-content: space-between; opacity: 0.6; font-family: 'Syncopate', sans-serif; font-size: 0.6rem; letter-spacing: 2px; z-index: 5; }
+        .swipe-hint { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 0.5rem; opacity: 0.4; letter-spacing: 1px; display: flex; gap: 4px; }
+        .pg-dot { width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: 0.2; }
+        .pg-dot.active { opacity: 0.8; }
+
+        .title h1 { font-family: 'Cinzel', serif; font-size: 2.2rem; background: linear-gradient(to bottom, #fff, #aaa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 15px 0 5px 0; }
+        .title p { font-family: 'Space Grotesk', sans-serif; font-size: 0.8rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 2px; }
+
+        .chart-box { height: 200px; width: 115%; margin-left: -7.5%; position: relative; }
+        .chart-info { position: absolute; top: 10px; right: 30px; text-align: right; font-family: 'Syncopate', sans-serif; font-size: 0.6rem; color: #fbf5b7; letter-spacing: 1px; }
+
+        /* PREDICTION STYLES */
+        .pred-date { font-family: 'Space Grotesk'; font-size: 0.9rem; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; }
+        .pred-main { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .pred-icon { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .ic-up { background: rgba(0, 255, 170, 0.1); color: #00ffaa; box-shadow: 0 0 15px rgba(0,255,170,0.2); }
+        .ic-down { background: rgba(255, 68, 68, 0.1); color: #ff4444; box-shadow: 0 0 15px rgba(255,68,68,0.2); }
+        .pred-val h2 { font-size: 1.5rem; margin: 0; line-height: 1; }
+        .pred-val span { font-size: 0.7rem; opacity: 0.6; letter-spacing: 1px; }
+
+        /* --- NEW FIXED VAULT STYLES (Agar Tidak Hancur) --- */
+        .vault-container { padding: 30px; display: flex; flex-direction: column; gap: 20px; }
+        .vault-input-box { position: relative; width: 100%; }
+        .vault-label { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-size: 0.7rem; color: #aaa; letter-spacing: 1px; pointer-events: none; }
+        .vault-input {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 20px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            color: #fff;
+            outline: none;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+        .vault-input:focus { border-color: rgba(255,255,255,0.5); background: rgba(0,0,0,0.4); }
+        
+        .vault-display {
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.0));
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .vault-title { font-size: 0.65rem; color: #888; letter-spacing: 2px; margin-bottom: 5px; text-transform: uppercase; }
+        .vault-value { font-family: 'Space Grotesk'; font-size: 2rem; font-weight: 700; color: #fff; text-shadow: 0 0 20px rgba(255,255,255,0.3); }
+
+        /* FOOTER */
+        .footer { display: grid; grid-template-columns: 1fr 1fr; background: rgba(0,0,0,0.3); border-radius: 0 0 30px 30px; border-top: 1px solid rgba(255,255,255,0.05); }
+        .col { padding: 25px; cursor: pointer; position: relative; transition: all 0.3s ease; display: flex; flex-direction: column; justify-content: center; }
+        .col:first-child { border-right: 1px solid rgba(255,255,255,0.05); }
+        .col.active { background: rgba(255,255,255,0.02); }
+        .lbl { font-size: 0.7rem; color: rgba(255,255,255,0.5); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+        .val { font-family: 'Space Grotesk', sans-serif; font-size: 1.4rem; font-weight: 700; color: #fff; white-space: nowrap; }
+
+        .c-gold .active .val { background: var(--gold-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .c-blue .active .val { background: linear-gradient(90deg, #fff, var(--blue-neon)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .badge { font-size: 0.6rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; opacity: 0.8; }
+        .up { color: #00ffaa; background: rgba(0, 255, 170, 0.1); }
+        .down { color: #ff4444; background: rgba(255, 68, 68, 0.1); }
+        .scroll-icon { position: absolute; bottom: 30px; color: rgba(255,255,255,0.3); animation: bounce 2s infinite; transition: opacity 0.5s; }
+        body.mode-silver .scroll-icon, body.mode-blue .scroll-icon { opacity: 0; }
+        @keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-6px);} }
+    </style>
+</head>
+<body>
+    <div class="layer void-bg"></div><div class="layer void-blue"></div><div class="layer void-silver"></div><div class="grid-overlay"></div>
+    <div class="aurora a-gold"></div><div class="aurora a-blue"></div><div class="aurora a-silver"></div>
+    
+    <div class="app-header">
+        <div class="brand">STATS <span class="gold-txt">GOLD</span></div>
+        <div class="live-tag"><span class="dot"></span> LIVE</div>
+    </div>
+
+    <div class="snap-container">
+        <section id="sec-gold">
+            <div class="card c-gold" id="cardRetail">
+                <div class="border-grad"></div>
+                <div class="meta"><span>IDR // RETAIL</span><i data-feather="sun"></i></div>
+                <div class="swipe-hint"><div class="pg-dot active"></div><div class="pg-dot"></div></div>
+                
+                <div class="card-slider" onscroll="app.upDots(this)">
+                    <div class="slide">
+                        <div class="title"><h1>Retail Gold</h1><p>Emas Digital Ocean</p></div>
+                        <div class="chart-box">
+                            <span class="chart-info" id="lblCtxRetail">$ BUY PRICE</span>
+                            <canvas id="chartRetail"></canvas>
+                        </div>
+                    </div>
+                    <div class="slide">
+                        <div class="title"><h1>AI Forecast</h1><p>Analisa Emas Masa Depan</p></div>
+                        <div class="pred-date"><span id="datePred1">--/--/----</span> <span>CONF: 87%</span></div>
+                        <div class="pred-main">
+                            <div class="pred-icon ic-up"><i data-feather="trending-up"></i></div>
+                            <div class="pred-val"><h2>BULLISH</h2><span>POTENTIAL BREAKOUT</span></div>
+                        </div>
+                        <div class="chart-box" style="height: 120px;">
+                            <span class="chart-info">PROJECTION</span>
+                            <canvas id="chartPredRetail"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    <div class="col active" onclick="app.switchTab('retail', 'buy', this)">
+                        <span class="lbl">Harga Beli <span id="pctRetailBuy" class="badge">--</span></span>
+                        <span class="val" id="valRetailBuy">LOADING</span>
+                    </div>
+                    <div class="col" onclick="app.switchTab('retail', 'sell', this)">
+                        <span class="lbl">Harga Jual <span id="pctRetailSell" class="badge">--</span></span>
+                        <span class="val" id="valRetailSell">LOADING</span>
+                    </div>
+                </div>
+            </div>
+            <div class="scroll-icon"><i data-feather="chevron-down"></i></div>
+        </section>
+
+        <section id="sec-blue">
+            <div class="card c-blue" id="cardGlobal">
+                <div class="border-grad"></div>
+                <div class="meta"><span>XAU // SPOT</span><i data-feather="globe"></i></div>
+                <div class="swipe-hint"><div class="pg-dot active"></div><div class="pg-dot"></div></div>
+
+                <div class="card-slider" onscroll="app.upDots(this)">
+                    <div class="slide">
+                        <div class="title"><h1>Global Gold</h1><p>Forex Global / XAU / USD</p></div>
+                        <div class="chart-box">
+                            <span class="chart-info" id="lblCtxGlobal">IDR CONVERSION</span>
+                            <canvas id="chartGlobal"></canvas>
+                        </div>
+                    </div>
+                    <div class="slide">
+                        <div class="title"><h1>Forecast</h1><p>Global Spot Projection</p></div>
+                        <div class="pred-date"><span id="datePred2">--/--/----</span> <span>CONF: 91%</span></div>
+                        <div class="pred-main">
+                            <div class="pred-icon ic-down"><i data-feather="trending-down"></i></div>
+                            <div class="pred-val"><h2>BEARISH</h2><span>CORRECTION PHASE</span></div>
+                        </div>
+                        <div class="chart-box" style="height: 120px;">
+                            <span class="chart-info">PROJECTION</span>
+                            <canvas id="chartPredGlobal"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    <div class="col active" onclick="app.switchTab('global', 'idr', this)">
+                        <span class="lbl">Spot IDR/gr <span id="pctGlobalIDR" class="badge">--</span></span>
+                        <span class="val" id="valGlobalIDR">LOADING</span>
+                    </div>
+                    <div class="col" onclick="app.switchTab('global', 'usd', this)">
+                        <span class="lbl">USD / Oz <span id="pctGlobalUSD" class="badge">--</span></span>
+                        <span class="val" id="valGlobalUSD">LOADING</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-calc">
+            <div class="card c-silver">
+                <div class="border-grad"></div>
+                <div class="meta"><span>TOOLS // VAULT</span><i data-feather="briefcase"></i></div>
+                
+                <div class="vault-container">
+                    <div class="title" style="text-align: center;"><h1>The Vault</h1><p>Aset Dalam Emas$</p></div>
+                    
+                    <div class="vault-input-box">
+                        <input type="number" id="inpGram" value="10" oninput="app.calcVault()" class="vault-input">
+                        <span class="vault-label">GRAM</span>
+                    </div>
+
+                    <div class="vault-display">
+                        <p class="vault-title">ESTIMATED ASSET VALUE</p>
+                        <h2 id="valVault" class="vault-value">Rp 0</h2>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    <div class="col active" style="width: 200%; border:none; align-items:center; cursor:default;">
+                        <span class="lbl"><span class="dot"></span> SYNCING WITH SELL PRICE</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div> <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if(typeof feather !== 'undefined') feather.replace();
+            
+            // THEME OBSERVER
+            const obs = new IntersectionObserver((e) => {
+                e.forEach(en => {
+                    if (en.isIntersecting) {
+                        document.body.className = '';
+                        if (en.target.id === 'sec-blue') document.body.classList.add('mode-blue');
+                        if (en.target.id === 'sec-calc') document.body.classList.add('mode-silver');
+                    }
+                });
+            }, { root: document.querySelector('.snap-container'), threshold: 0.5 });
+            document.querySelectorAll('section').forEach(s => obs.observe(s));
+            setTimeout(() => document.querySelectorAll('.card').forEach((el, i) => setTimeout(() => el.classList.add('visible'), i * 200)), 300);
+
+            // DATA CONFIG
+            const CONFIG = { spot: 2645.50, usdIdr: 29997, spread: 125000 };
+            const BUF = 50;
+            const state = { 
+                rTab: 'buy', gTab: 'idr', 
+                p: { spotUSD: CONFIG.spot, spotIDR: 0, rBuy: 0, rSell: 0 },
+                h: { rBuy: [], rSell: [], sIDR: [], sUSD: [] }
+            };
+
+            // INIT DATA
+            const calc = () => {
+                state.p.spotUSD += (Math.random()-0.5)*2.5;
+                state.p.spotIDR = (state.p.spotUSD * (CONFIG.usdIdr + (Math.random()-0.5)*15)) / 31.1035;
+                state.p.rBuy = state.p.spotIDR + 155000 + (Math.random()-0.5)*500;
+                state.p.rSell = state.p.rBuy - CONFIG.spread;
+            };
+            for(let i=0; i<BUF; i++) {
+                calc();
+                state.h.rBuy.push(state.p.rBuy); state.h.rSell.push(state.p.rSell);
+                state.h.sIDR.push(state.p.spotIDR); state.h.sUSD.push(state.p.spotUSD);
+            }
+
+            // CHART ENGINE
+            Chart.defaults.font.family = "'Space Grotesk'"; Chart.defaults.color = "rgba(255,255,255,0.3)";
+            const mkChart = (id, c1, c2, d, isStatic=false) => {
+                const ctx = document.getElementById(id).getContext('2d');
+                const grad = ctx.createLinearGradient(0,0,0,300); grad.addColorStop(0, c1); grad.addColorStop(1, 'transparent');
+                return new Chart(ctx, {
+                    type: 'line',
+                    data: { labels: Array(d.length).fill(''), datasets: [{ data: d, borderColor: c2, borderWidth: 2, backgroundColor: grad, fill: true, tension: 0.4, pointRadius: 0, borderDash: isStatic?[5,5]:[] }] },
+                    options: { 
+                        responsive: true, maintainAspectRatio: false, animation: false,
+                        plugins: { legend: false, tooltip: false }, 
+                        scales: { x: { display: false }, y: { display: false } },
+                        layout: { padding: { top: 10, left: -10, right: -10 } }
+                    }
+                });
+            };
+
+            // LIVE CHARTS
+            const cR = mkChart('chartRetail', 'rgba(244,208,63,0.4)', '#F4D03F', state.h.rBuy);
+            const cG = mkChart('chartGlobal', 'rgba(0,229,255,0.4)', '#00E5FF', state.h.sIDR);
+
+            // PREDICTION CHARTS
+            const setPred = () => {
+                const genStatic = (start, trend) => {
+                    let d = [start];
+                    for(let i=0; i<20; i++) d.push(d[d.length-1] + (trend === 'up' ? 2000 : -2000) + (Math.random()-0.5)*1000);
+                    return d;
+                };
+                const d = new Date(); d.setDate(d.getDate() + 7);
+                const dateStr = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                document.getElementById('datePred1').innerText = "TARGET: " + dateStr;
+                document.getElementById('datePred2').innerText = "TARGET: " + dateStr;
+                mkChart('chartPredRetail', 'rgba(0,255,170,0.2)', '#00ffaa', genStatic(state.p.rBuy, 'up'), true);
+                mkChart('chartPredGlobal', 'rgba(255,68,68,0.2)', '#ff4444', genStatic(state.p.spotIDR, 'down'), true);
+            };
+            setPred();
+
+            // MAIN LOOP
+            const fmt = (n, c) => c === 'USD' ? "$ "+n.toLocaleString('en-US',{minimumFractionDigits:2}) : "Rp "+Math.floor(n).toLocaleString('id-ID');
+            const tick = () => {
+                calc();
+                [state.h.rBuy, state.h.rSell, state.h.sIDR, state.h.sUSD].forEach(a => { if(a.length>=BUF) a.shift(); });
+                state.h.rBuy.push(state.p.rBuy); state.h.rSell.push(state.p.rSell);
+                state.h.sIDR.push(state.p.spotIDR); state.h.sUSD.push(state.p.spotUSD);
+
+                const upTxt = (idV, idP, val, hist) => {
+                    document.getElementById(idV).innerText = fmt(val, idV.includes('USD')?'USD':'IDR');
+                    if(hist.length>2) {
+                        const pct = ((val - hist[hist.length-2])/hist[hist.length-2])*100;
+                        const el = document.getElementById(idP);
+                        el.innerText = (pct>=0?"+":"") + pct.toFixed(3) + "%";
+                        el.className = "badge " + (pct>=0?"up":"down");
+                    }
+                };
+
+                upTxt('valRetailBuy', 'pctRetailBuy', state.p.rBuy, state.h.rBuy);
+                upTxt('valRetailSell', 'pctRetailSell', state.p.rSell, state.h.rSell);
+                upTxt('valGlobalIDR', 'pctGlobalIDR', state.p.spotIDR, state.h.sIDR);
+                upTxt('valGlobalUSD', 'pctGlobalUSD', state.p.spotUSD, state.h.sUSD);
+                
+                if(window.app && window.app.calcVault) window.app.calcVault();
+
+                const ref = (c, d) => {
+                    c.data.datasets[0].data = d;
+                    const min = Math.min(...d), max = Math.max(...d), p = (max-min)*0.2||10;
+                    c.options.scales.y.min = min-p; c.options.scales.y.max = max+p;
+                    c.update('none');
+                };
+                ref(cR, state.rTab==='buy'?state.h.rBuy:state.h.rSell);
+                ref(cG, state.gTab==='idr'?state.h.sIDR:state.h.sUSD);
+            };
+
+            window.app = {
+                switchTab: (t, m, el) => {
+                    if(t==='retail') { state.rTab=m; document.getElementById('lblCtxRetail').innerText=m.toUpperCase()+' PRICE'; }
+                    else { state.gTab=m; document.getElementById('lblCtxGlobal').innerText=m==='idr'?'IDR CONVERSION':'USD MARKET'; }
+                    el.parentElement.querySelectorAll('.col').forEach(c=>c.classList.remove('active')); el.classList.add('active');
+                    tick();
+                },
+                calcVault: () => {
+                    const el = document.getElementById('inpGram');
+                    const gr = parseFloat(el.value) || 0;
+                    document.getElementById('valVault').innerText = "Rp " + Math.floor(gr * state.p.rSell).toLocaleString('id-ID');
+                },
+                upDots: (el) => {
+                    const idx = Math.round(el.scrollLeft / el.offsetWidth);
+                    const dots = el.parentElement.querySelectorAll('.pg-dot');
+                    dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+                }
+            };
+            setInterval(tick, 1500); tick();
+        });
+    </script>
+</body>
+</html>
+
